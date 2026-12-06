@@ -9,7 +9,7 @@ This independently maintained fork of [jirutka/hass-smarwi][upstream] uses only 
 
 The top-mounted actuator controls window tilt. Its single `WINDOW` cover exposes only `OPEN_TILT`, `CLOSE_TILT`, `SET_TILT_POSITION`, and `STOP_TILT`. There are no standard cover-action aliases or standard position controls. Use native tilt actions in dashboards and automations.
 
-**Version 0.5.0** targets Home Assistant 2026.11.0 and later. See [release notes](docs/release-0.5.0.md) for the quality improvements and acceptance scope. The previous [0.4.0 release](docs/release-0.4.0.md) includes bounded physical-device observations; they are not new physical tests of 0.5.0.
+See the [0.5.1 release notes](docs/release-0.5.1.md) for the maintenance changes and acceptance scope. The previous [0.4.0 release](docs/release-0.4.0.md) includes bounded physical-device observations; they are not new physical tests of 0.5.1.
 
 > [!WARNING]
 > Public tilt percentage is zero only for accepted closed telemetry, including cache; otherwise it is unknown. Requested targets and private motion estimates are not measured feedback. A moving Stop retains the inherited double command; network Stop is not an emergency-stop guarantee. Keep physical safety controls available. Other firmware, extended outages, stopping force and general mechanical safety are not certified. Calibrated distance remains read-only.
@@ -19,7 +19,9 @@ See [development and release gates](docs/development.md) and the [upstream ledge
 
 ## Installation
 
-The [stable version][stable-release] targets Home Assistant 2026.11.0 and later. The domain remains `smarwi`; do not install this fork alongside another repository using that domain. Back up the existing integration before updating and restart Home Assistant after installation.
+The [stable version][stable-release] declares Home Assistant 2026.11.0 as its installer minimum. [Native CI](docs/development.md#current-stable-home-assistant-policy) targets only Core 2026.12.0 on Python 3.14.10.
+
+The domain remains `smarwi`; do not install this fork alongside another repository using that domain. Back up the existing integration before updating and restart Home Assistant after installation.
 
 ### Using native Home Assistant Marketplace
 
@@ -28,7 +30,7 @@ The [stable version][stable-release] targets Home Assistant 2026.11.0 and later.
 1. Select the latest stable version. Prereleases are not required.
 1. Download the integration and restart Home Assistant.
 
-Earlier native prerelease installation and update evidence is recorded in [development.md](docs/development.md). See the [0.5.0 release notes](docs/release-0.5.0.md) for the current acceptance scope.
+Earlier native prerelease installation and update evidence is recorded in [development.md](docs/development.md). See the [0.5.1 release notes](docs/release-0.5.1.md) for the current acceptance scope.
 
 ### Using Home Assistant Community Store (HACS)
 
@@ -160,7 +162,7 @@ This requests ventilation; it does not report measured tilt percentage.
 - If entities are unavailable, check the MQTT integration, device power, Wi-Fi and matching Remote ID. After reconnect, both online and status observations must arrive.
 - If a window cover is unavailable while other entities are available, check the actual fixation and device state locally. Unknown fixation and error/calibration states disable the cover.
 - If a settings write is unconfirmed, Home Assistant creates a persistent repair warning. Do not retry blindly or move the window to test the settings. Independently verify the device settings before reloading the integration; dismiss the repair only after verification.
-- Download integration diagnostics from Settings > Devices & Services for cached, allowlisted availability and status information. Raw topics, device IDs, names and IP addresses are intentionally omitted.
+- Download diagnostics from Settings > Devices & Services. The SMARWI section contains only allowlisted cached availability and status fields; it omits raw MQTT topics, device IDs, names and IP addresses. The download also contains Home Assistant metadata outside that allowlist.
 
 ## Screenshots
 

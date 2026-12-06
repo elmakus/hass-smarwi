@@ -35,7 +35,6 @@ async def async_setup_entry(
     async def async_discover_device(entry_id: str, device_id: str) -> None:
         if entry_id != entry.entry_id:
             return  # not for us
-        assert devices[device_id] is not None
         async_add_entities([SmarwiCover(devices[device_id])])
 
     entry.async_on_unload(

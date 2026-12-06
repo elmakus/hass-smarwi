@@ -23,12 +23,14 @@ jobs:
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: "3.14"
+          python-version: "3.14.10"
           cache: pip
           cache-dependency-path: requirements-tests.txt
 
       - name: Install pinned HA and official test fixtures
-        run: python3 -m pip install -r requirements-tests.txt
+        run: |
+          python3 -m pip install -r requirements-tests.txt
+          python3 -m pip check
 
       - name: Test public tilt services with simulated MQTT and direct contracts
         run: |
@@ -38,11 +40,3 @@ jobs:
             python3 -m coverage report --include="$module" --precision=2 --fail-under=95.01
           done
           python3 -m coverage report --include=custom_components/smarwi/config_flow.py --fail-under=100
-
-      - name: Install matching HA 2026.11.3 and official fixtures
-        run: |
-          python3 -m pip install --upgrade homeassistant==2026.11.3 pytest-homeassistant==2026.11.3
-          python3 -m pip check
-
-      - name: Regression on HA 2026.11.3
-        run: python3 -m pytest -q

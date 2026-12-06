@@ -43,10 +43,11 @@ class PackageTests(unittest.TestCase):
         """Stage a fixture without creating commits or configuring a Git identity."""
         subprocess.run(["git", "-C", str(self.root), "add", "--", path], check=True)
 
-    def test_ha_minimum_matches_development_baseline(self) -> None:
-        """Keep the installer floor aligned with the one tested HA/fixture version."""
+    def test_ha_minimum_and_native_ci_pins(self) -> None:
+        """Check the released installer minimum and the exact native CI pins."""
         metadata = json.loads((self.root / "hacs.json").read_text(encoding="utf-8"))
-        version = metadata["homeassistant"]
+        self.assertEqual(metadata["homeassistant"], "2026.11.0")
+        version = "2026.12.0"
         for filename in ("requirements.txt", "requirements-tests.txt"):
             requirements = (
                 (SOURCE_ROOT / filename).read_text(encoding="utf-8").splitlines()

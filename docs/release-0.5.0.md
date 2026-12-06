@@ -7,7 +7,7 @@
 - Add redacted cached diagnostics, availability transition logging, translated errors and entity icons, and actionable Repairs warnings for uncertain settings writes.
 - Allow manual removal of an undiscovered stale device from a loaded entry, without automatically removing temporarily offline devices.
 - Preserve the last valid device configuration URL when a new status omits its IP.
-- Add the integration quality-scale checklist, enforce per-module branch/statement coverage above 95% and config-flow coverage of 100%, and check both the HA minimum and HA 2026.11.3 in CI.
+- Add the integration quality-scale checklist and enforce per-module branch/statement coverage above 95% and config-flow coverage of 100%. The 0.5.0 CI matrix targeted the HA minimum and HA 2026.11.3; see the [current native CI target](development.md#current-stable-home-assistant-policy).
 - Correct the dark brand icon dimensions and include new metadata in the flat release ZIP.
 
 ## Compatibility and limitations

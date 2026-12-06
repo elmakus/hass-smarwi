@@ -19,6 +19,14 @@ from custom_components.smarwi.cover import SmarwiCover
 from custom_components.smarwi.device import SmarwiDevice, SmarwiDeviceProp, StateCode
 
 
+def test_property_enum_hash_matches_string_value() -> None:
+    """Keep native StrEnum equality and hash semantics consistent."""
+    for prop in SmarwiDeviceProp:
+        assert prop == prop.value
+        assert hash(prop) == hash(prop.value)
+        assert {prop: "present"}[prop.value] == "present"
+
+
 class CoverContractTests(unittest.IsolatedAsyncioTestCase):
     """Exercise the real entity with a fake device and no Home Assistant instance."""
 

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: 2024 Jakub Jirutka <jakub@jirutka.cz>
+from decimal import Decimal, ROUND_HALF_UP
+
 from typing_extensions import override
 
 from homeassistant.components.number import (
@@ -72,7 +74,6 @@ async def async_setup_entry(
     async def async_discover_device(entry_id: str, device_id: str) -> None:
         if entry_id != entry.entry_id:
             return  # not for us
-        assert devices[device_id] is not None
 
         entities = [
             SmarwiConfigNumber(devices[device_id], desc)
@@ -104,7 +105,9 @@ class SmarwiConfigNumber(SmarwiEntity, NumberEntity):
 
     @override
     async def async_set_native_value(self, value: float) -> None:
-        await self.device.finetune_settings.async_set(self._setting_key, int(value))
+        # Round half values away from zero instead of truncating the input.
+        rounded = int(Decimal(str(value)).to_integral_value(rounding=ROUND_HALF_UP))
+        await self.device.finetune_settings.async_set(self._setting_key, rounded)
 
     @override
     async def async_handle_update(self, changed_props: set[SmarwiDeviceProp]) -> None:
