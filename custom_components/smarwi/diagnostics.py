@@ -9,6 +9,8 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: SmarwiConfigEntry
 ) -> dict[str, list[dict[str, bool | int | str | None]]]:
     """Return allowlisted telemetry, never raw messages or device identifiers."""
+    if getattr(entry, "runtime_data", None) is None:
+        return {"devices": []}
     return {
         "devices": [
             {

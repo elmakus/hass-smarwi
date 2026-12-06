@@ -6,7 +6,7 @@ See the [development MQTT protocol and safety boundaries](protocol.md) for evide
 
 This is an independently maintained, MQTT-only fork of `jirutka/hass-smarwi`, based on upstream v0.3.5 (`6a528f35a695bfb5b70e5fe22eb113a163ef7999`). Parser, state-reporting, lifecycle and configuration fixes are independent topics. The [upstream ledger](upstream.md) records their fork PRs, exact scope and publication status. Historical baseline counts below are not current totals.
 
-The published experimental source version is `0.4.0.dev2` at `395e63d5e4d71c84725c6d3385b67d3f16402e2e`, including the queued-discovery ownership guard and the earlier idle-Stop local-intent fix. One native dev1-to-dev2 update and normal restart passed as recorded below. Published dev0 `c6017d4` and dev1 `c4fe71f` remain immutable; the earlier native version cycle covered dev0/dev1, and real-device tilt-action evidence applies only to dev0, not dev1 or dev2. The development target is the latest stable Home Assistant only; older versions are outside the testing scope. On 2026-11-07, the [official latest release](https://github.com/home-assistant/core/releases/tag/2026.11.0) is `2026.11.0`, matching the existing runtime, official fixtures and strict-type-check baseline. `hacs.json` now declares that tested development floor instead of the inherited, previously removed untested `2024.1.0` value. This is not a firmware matrix or complete installation/update/physical-safety acceptance.
+The published experimental source version is `0.4.0.dev2` at `395e63d5e4d71c84725c6d3385b67d3f16402e2e`, including the queued-discovery ownership guard and the earlier idle-Stop local-intent fix. One native dev1-to-dev2 update and normal restart passed as recorded below. Published dev0 `c6017d4` and dev1 `c4fe71f` remain immutable; the earlier native version cycle covered dev0/dev1, and real-device tilt-action evidence applies only to dev0, not dev1 or dev2. The [development target](#current-stable-home-assistant-policy) is the latest stable Home Assistant only; older versions are outside the testing scope. On 2026-11-07, the [official latest release](https://github.com/home-assistant/core/releases/tag/2026.11.0) was `2026.11.0`, matching the runtime, official fixtures and strict-type-check baseline at that checkpoint. `hacs.json` retains that installer minimum in place of the inherited, untested `2024.1.0`. This is not a firmware matrix or complete installation/update/physical-safety acceptance.
 
 The integration domain remains `smarwi`. One `WINDOW` cover retains exactly `OPEN_TILT`, `CLOSE_TILT`, `SET_TILT_POSITION`, and `STOP_TILT`. Standard cover controls, standard-action aliases, HTTP control/polling/fallback, dashboard dependencies, and additional actuator entities are outside scope.
 
@@ -329,12 +329,12 @@ lookup returns no device rather than falling back to another owner.
 
 ## Current-stable Home Assistant policy
 
-Test the latest stable HA release only. Keep that version pinned explicitly in
-`requirements.txt` and `requirements-tests.txt`, with the matching official
-`pytest-homeassistant` fixtures. Do not add historical-version jobs or compatibility
-shims solely to support older HA installations. On a future baseline update, inspect
-release changes, rerun the existing checks and update the HACS floor together.
-The offline package test checks this alignment; it does not query the network or
+Native CI tests one target: Python `3.14.10` with HA Core and the official
+`pytest-homeassistant` fixtures both at `2026.12.0`. The [test workflow](../.github/workflows/test.yml)
+uses `requirements-tests.txt`; [lint and type checks](../.github/workflows/lint.yml)
+use the same Core pin in `requirements.txt`. The released installer minimum in
+`hacs.json` remains `2026.11.0`. Do not add historical-version jobs or compatibility shims.
+The offline package test checks the installer minimum and the exact CI pins; it cannot
 prove that a pinned version is still the latest. Refresh that fact from the
 [official release list](https://github.com/home-assistant/core/releases) when updating.
 
@@ -628,7 +628,7 @@ reproduce only with renewed applicable runtime approval.
 
 ## Consistent formatting
 
-Use Ruff `0.14.3`, pinned in `requirements.txt`, for the fork-maintained Python scripts and tests. Both development requirement files now target HA `2026.11.0`; do not replace a working environment or install the historical HA 2024 pins/stubs from older revisions into it. Run these commands before committing:
+Use Ruff `0.14.3`, pinned in `requirements.txt`, for the fork-maintained Python scripts and tests. Do not replace a working environment or install the historical HA 2024 pins/stubs from older revisions into it. Run these commands before committing:
 
 ```sh
 ruff format scripts tests
@@ -655,7 +655,7 @@ The builder does not edit the manifest or overwrite an existing ZIP. Use `--outp
 
 The **Package** workflow runs the same checks on pull requests to `main`, pushes to `main`, and manual dispatch. Its optional `tag` input must match the source manifest exactly. It saves a development ZIP as an Actions artifact; it has no release event or release-upload step and cannot publish a release. Do not install its untested artifact on a live window.
 
-Hassfest and HACS validation check metadata. The required Ruff/basedpyright workflow now uses Python `3.14.10` and HA `2026.11.0`, matching the runtime test baseline instead of historical HA 2024 stubs. It retains basedpyright `1.10.4` and `typeCheckingMode = "all"`; the checker receives the actual Python interpreter explicitly. Native HA Probatio replaces the previous form schema, obsolete `CONNECTION_CLASS` metadata and unnecessary ignores are removed, and one narrow `TextSelector` import exception documents generic-type erasure in HA's registry decorator. A lasting test protects native schema acceptance/rejection. No global rule is disabled.
+Hassfest and HACS validation check metadata. The required Ruff/basedpyright workflow uses the same Python and Core target as the native tests. It retains basedpyright `1.10.4` and `typeCheckingMode = "all"`; the checker receives the actual Python interpreter explicitly. Native HA Probatio replaces the previous form schema, obsolete `CONNECTION_CLASS` metadata and unnecessary ignores are removed, and one narrow `TextSelector` import exception documents generic-type erasure in HA's registry decorator. A lasting test protects native schema acceptance/rejection. No global rule is disabled.
 
 With the existing pinned environment, run `uv tool run --from basedpyright==1.10.4 basedpyright --pythonpath .venv/bin/python --project pyproject.toml` from the repository root. This alignment provides type evidence for the selected HA version, not a supported-version range or hardware acceptance. Package tests remain dependency-free. Do not run `scripts/develop` as an offline check: it starts Home Assistant.
 
@@ -677,7 +677,7 @@ These direct tests remain useful unit tests, not integration acceptance. The nex
 
 ## Public setup and tilt-service baseline (P2b)
 
-`requirements-tests.txt` pairs HA `2026.11.0` with the official `pytest-homeassistant==2026.11.0` fixtures and `paho-mqtt==2.1.0`. It also pins `aiohasupervisor==0.8.1`, matching HA's Supervisor manifest: MQTT's config flow imports it even without a Supervisor installation. The [official fixture README](https://github.com/home-assistant/core/blob/74cf5a49c63ed8d4d87717844bf14f79c28c9cea/packages/pytest-homeassistant/README.md) explains the version pairing and pytest settings. Do not install the overlapping legacy `pytest-homeassistant-custom-component`; its `0.13.375` release requires HA `2026.10.4`, not our pinned version.
+At the P2b checkpoint, `requirements-tests.txt` paired HA `2026.11.0` with the official `pytest-homeassistant==2026.11.0` fixtures and `paho-mqtt==2.1.0`. It also pinned `aiohasupervisor==0.8.1`, matching that release's Supervisor manifest: MQTT's config flow imports it even without a Supervisor installation. The [official fixture README](https://github.com/home-assistant/core/blob/74cf5a49c63ed8d4d87717844bf14f79c28c9cea/packages/pytest-homeassistant/README.md) explains the version pairing and pytest settings. Do not install the overlapping legacy `pytest-homeassistant-custom-component`; its `0.13.375` release requires HA `2026.10.4`, not our pinned version.
 
 ```sh
 .venv/bin/python -m pytest tests/test_cover_services.py -q
@@ -737,13 +737,13 @@ P3b's original results are offline evidence, not upstream acceptance or a firmwa
 The experimental prereleases above are published; this checklist still governs further
 release acceptance and is not a claim that every gate was closed before publication.
 
-1. Run the existing HA regression harness and strict checker on the latest stable HA only. Keep the tested baseline, matching official fixtures and HACS floor aligned; record exact dependencies and Python versions. No older-HA matrix is required.
+1. Run the existing HA regression harness and strict checker on the latest stable HA only. Keep the [Core and official fixture pins](#current-stable-home-assistant-policy) aligned; record exact dependencies and Python versions. No older-HA matrix is required.
 2. Assert the exact tilt-only feature mask, native tilt-service payloads, and tilt-position reporting. Keep observed state separate from inferred percentages.
 3. Resolve parser, cached-state, availability, command-boundary, and inference defects in separate topics. Passing package tests does not close these gates.
 4. Obtain specific authorization for each HA, broker, or hardware test. Use a disposable simulator before reconnect/failure tests on a live device. Never run two controllers against one device.
 5. Verify firmware-specific stop/holding behavior, settings transactions, broker replay boundaries, device recovery, and physical safety controls. No blind retries or movement/Stop/Fix health probes. Do not enable writable calibrated distance without evidence.
 6. Complete remaining interrupted-install/restart-failure recovery and any legacy HACS acceptance in an explicitly authorized environment. Native installation and the explicit-version dev0 → dev1 → dev0 → dev1 cycle with normal restarts passed as recorded above. Historical manual current/reference/current file replacement with restart and config-flow smoke also passed; do not repeat these as untested gates. Schema-migration backward compatibility remains separate. Record firmware, HA, broker/session settings, test results and limitations without credentials or private traces.
-7. Recheck the current-stable HACS floor, choose the independent fork version, and keep manifest, exact tag, changelog, and ZIP version consistent. Preserve license notices and build our own asset. Do not reuse upstream release assets.
+7. Recheck the declared installer minimum in `hacs.json`, choose the independent fork version, and keep manifest, exact tag, changelog, and ZIP version consistent. Preserve license notices and build our own asset. Do not reuse upstream release assets.
 8. Review the release policy and tooling before enabling publication. Publishing releases is separate from producing an Actions artifact. No tag or release is part of P1a.
 
 There is no migration framework, broad historic support promise, or safety certification. Network Stop is not an emergency-stop guarantee. See the [upstream ledger](upstream.md) for intentional divergence and topic tracking.

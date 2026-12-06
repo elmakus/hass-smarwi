@@ -8,7 +8,7 @@ from enum import IntEnum, StrEnum
 from functools import cached_property
 import socket
 import struct
-from typing import Any, TypeAlias, cast  # pyright:ignore[reportAny]
+from typing import Any, Final, TypeAlias, cast  # pyright:ignore[reportAny]
 from typing_extensions import override
 
 from homeassistant.components import mqtt
@@ -58,10 +58,6 @@ class SmarwiDeviceProp(StrEnum):
     AVAILABLE = "available"
     STATUS_SOURCE = "status_source"
     FINETUNE_SETTINGS = "finetune_settings"
-
-    @override
-    def __hash__(self) -> int:
-        return hash(self.name)
 
 
 class FinetuneSetting(StrEnum):
@@ -148,24 +144,18 @@ class SmarwiDevice:
     ) -> None:
         """Initialize. Run `.async_init()` afterwards."""
         super().__init__()
-        config = entry.data
 
         self._hass = hass
         self._config_entry = entry
-        self._id = device_id
+        self.id: Final = device_id
 
-        self._remote_id: str = config[CONF_REMOTE_ID]
-        self._base_topic = f"ion/{self._remote_id}/%{device_id}"
+        remote_id: str = entry.data[CONF_REMOTE_ID]
+        self._base_topic = f"ion/{remote_id}/%{device_id}"
         self._online = False
         self._reported_available = False
         self._status: dict[SmarwiDeviceProp, str] = {}
         self._status_source = "unknown"
-        self._finetune_settings = FinetuneSettings(self)
-
-    @cached_property
-    def id(self) -> str:
-        """Return device ID (serial)."""
-        return self._id
+        self.finetune_settings: Final = FinetuneSettings(self)
 
     @cached_property
     def basic_device_info(self) -> DeviceInfo:
@@ -176,11 +166,6 @@ class SmarwiDevice:
             manufacturer=DEVICE_INFO_MANUFACTURER,
             model=DEVICE_INFO_MODEL,
         )
-
-    @cached_property
-    def finetune_settings(self) -> FinetuneSettings:
-        """Return Finetune settings."""
-        return self._finetune_settings
 
     @cached_property
     def signal_update(self) -> str:
@@ -233,6 +218,7 @@ class SmarwiDevice:
         """Return the IPv4 address of the device."""
         if SmarwiDeviceProp.IP_ADDRESS in self._status:
             return parse_ipv4(int(self._status[SmarwiDeviceProp.IP_ADDRESS]))
+        return None
 
     @property
     def name(self) -> str | None:
@@ -256,6 +242,7 @@ class SmarwiDevice:
         """Return the WiFi signal strength."""
         if SmarwiDeviceProp.RSSI in self._status:
             return int(self._status[SmarwiDeviceProp.RSSI])
+        return None
 
     @property
     def error_code(self) -> str | None:
@@ -352,23 +339,18 @@ class SmarwiDevice:
 
     async def _async_handle_status_message(self, msg: mqtt.ReceiveMessage) -> None:
         try:
-            status = decode_keyval(cast(str, msg.payload))
+            raw_status = decode_keyval(cast(str, msg.payload))
         except ValueError:
             LOGGER.warning("Ignoring malformed SMARWI status message")
             return
         status = {
             SmarwiDeviceProp(k): v
-            for k, v in status.items()
-            if k
-            in (
-                prop.value
-                for prop in SmarwiDeviceProp
-                if prop
-                not in {
-                    SmarwiDeviceProp.AVAILABLE,
-                    SmarwiDeviceProp.STATUS_SOURCE,
-                    SmarwiDeviceProp.FINETUNE_SETTINGS,
-                }
+            for k, v in raw_status.items()
+            if k in SmarwiDeviceProp
+            and k not in (
+                SmarwiDeviceProp.AVAILABLE.value,
+                SmarwiDeviceProp.STATUS_SOURCE.value,
+                SmarwiDeviceProp.FINETUNE_SETTINGS.value,
             )
         }
         if not status:
@@ -397,7 +379,7 @@ class SmarwiDevice:
             self._status_source = source
             changed_props.add(SmarwiDeviceProp.STATUS_SOURCE)
         LOGGER.debug(
-            f"Received message from {msg.topic}:\n{msg.payload}\nChanged properties: {[e.name for e in changed_props]}"
+            f"Received message from {msg.topic}:\n{msg.payload!s}\nChanged properties: {[e.name for e in changed_props]}"
         )
         # If this is the first update, i.e. the device has just been added,
         # send the discovery_new signal to register entities.
@@ -429,7 +411,7 @@ class SmarwiDevice:
         async_dispatcher_send(self._hass, self.signal_update, changed_props)
 
     async def _async_handle_online_message(self, msg: mqtt.ReceiveMessage) -> None:
-        LOGGER.debug(f"Received message from {msg.topic}: {msg.payload}")
+        LOGGER.debug(f"Received message from {msg.topic}: {msg.payload!s}")
         if not mqtt.is_connected(self._hass):
             return
         was_available = self.available
@@ -490,7 +472,8 @@ class SmarwiDevice:
             (DOMAIN, self.id), self._config_entry.entry_id
         ):
             LOGGER.debug(f"Updating SMARWI {self.id} in device registry")
-            dev_registry.async_update_device(
+            # shortcut: remove when basedpyright recognizes HA's Undefined sentinel.
+            _ = dev_registry.async_update_device(  # pyright:ignore[reportUnknownMemberType]
                 dev.id,
                 configuration_url=(
                     f"http://{ip_address}" if (ip_address := self.ip_address)
@@ -499,7 +482,7 @@ class SmarwiDevice:
                 name=self.name,
                 sw_version=self.fw_version,
                 serial_number=self.id,
-            )  # pyright:ignore[reportUnusedCallResult]
+            )
 
 
 class FinetuneSettings:
@@ -651,7 +634,7 @@ class FinetuneSettings:
 
         Update the config data and notify subscribed entities if there's a change.
         """
-        LOGGER.debug(f"Received message from {msg.topic}: {msg.payload}")
+        LOGGER.debug(f"Received message from {msg.topic}: {msg.payload!s}")
         try:
             data = {
                 k: int(v)

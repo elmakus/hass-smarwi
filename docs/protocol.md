@@ -136,11 +136,15 @@ native unload/setup; a rejected unload retains ownership. Tests deliberately del
 a wrapper before callback entry, not natural broker timing. Discovery already in
 progress and arbitrary replay remain outside this guard.
 
-Inherited settings handling replaces its cached response, filters `cvdist`, copies
-the cached dictionary for a write, then requests refresh without awaiting a correlated
-response. Firmware full-snapshot application, concurrent-write preservation and
-rollback are unverified. Writable `cfdist` versus filtered `cvdist` and the vendor's
-read-only calibrated-distance UI remain a mismatch. Keep calibrated distance disabled;
+Before the [0.4.0 settings changes](release-0.4.0.md), the inherited handler
+copied cached settings for a write and requested a refresh without waiting for
+the response. It filtered `cvdist` but allowed `cfdist` writes despite the
+vendor's read-only calibrated-distance UI. Writes are now serialized per device
+and exclude both calibration fields. They use a complete non-retained readback
+before writing and compare the full writable readback afterward. A match is an
+observation, not a correlated firmware acknowledgement. Firmware full-snapshot
+application, concurrent-write preservation and rollback remain unverified.
+Keep calibrated distance disabled;
 require separate P0 stop/holding and P7 settings evidence before any safety claim or
 settings change. Never enable unsafe defaults to work around missing evidence.
 

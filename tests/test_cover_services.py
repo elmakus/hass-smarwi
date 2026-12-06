@@ -45,6 +45,7 @@ from custom_components.smarwi.device import (
     SmarwiDeviceProp,
     StateCode,
 )
+from custom_components.smarwi.diagnostics import async_get_config_entry_diagnostics
 from custom_components.smarwi.entity import SmarwiEntity
 
 REMOTE_ID = "offline_remote"
@@ -1474,12 +1475,38 @@ async def test_status_with_empty_lines_updates_the_cover(
     mqtt_mock.async_publish.assert_not_called()
 
 
+@pytest.mark.usefixtures("smarwi_entry")
+@pytest.mark.parametrize(
+    ("suffix", "text", "separator"),
+    [
+        ("online", "0", " "),
+        ("status", "cid:Café\ns:250", "\n"),
+        ("config/advanced", "vpct:80\nospd:40", " "),
+    ],
+)
+async def test_received_message_logs_decoded_text(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    suffix: str,
+    text: str,
+    separator: str,
+) -> None:
+    """Keep decoded MQTT text and embedded newlines in debug output."""
+    topic = f"{BASE_TOPIC}/{suffix}"
+    with caplog.at_level(logging.DEBUG, logger="custom_components.smarwi"):
+        async_fire_mqtt_message(hass, topic, text.encode("utf-8"))
+        await hass.async_block_till_done()
+    prefix = f"Received message from {topic}:{separator}{text}"
+    assert any(message.startswith(prefix) for message in caplog.messages)
+
+
 @pytest.mark.parametrize(
     "payload",
     [
         "",
         "\n\n",
         "future:present",
+        "available:1\nstatus_source:retained\nfinetune_settings:1",
         STATUS.replace("pos:o", "pos:c") + "\nbroken",
         "broken\n" + STATUS.replace("pos:o", "pos:c"),
         STATUS.replace("pos:o", "pos:c") + "\n ",
@@ -3203,12 +3230,19 @@ async def test_native_fixation_switch(
     mqtt_mock.async_publish.assert_not_called()
 
 
+async def test_diagnostics_before_setup(hass: HomeAssistant) -> None:
+    """Return an empty device list for a registered entry without runtime data."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_REMOTE_ID: REMOTE_ID})
+    entry.add_to_hass(hass)
+    assert getattr(entry, "runtime_data", None) is None
+
+    assert await async_get_config_entry_diagnostics(hass, entry) == {"devices": []}
+
+
 async def test_redacted_diagnostics(
     hass: HomeAssistant, smarwi_entry: MockConfigEntry, mqtt_mock: MqttMockHAClient
 ) -> None:
     """Expose cached, safe fields only, without publishing or leaking identity."""
-    from custom_components.smarwi.diagnostics import async_get_config_entry_diagnostics
-
     async_fire_mqtt_message(
         hass, f"{BASE_TOPIC}/status", STATUS + "\nfw:private-version\nip:12345"
     )

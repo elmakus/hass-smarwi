@@ -1,4 +1,4 @@
 basedpyright==1.10.4
 colorlog>=6.7.0
-homeassistant==2026.11.0
+homeassistant==2026.12.0
 ruff==0.14.3

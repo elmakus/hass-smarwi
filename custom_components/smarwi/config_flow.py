@@ -78,7 +78,8 @@ class SmarwiConfigFlow(ConfigFlow, domain=DOMAIN):
                             for device in cast(SmarwiConfigEntry, entry).runtime_data.values()
                         ):
                             return self.async_abort(reason="settings_unconfirmed")
-                        return self.async_update_reload_and_abort(
+                        # shortcut: remove when basedpyright recognizes HA's Undefined sentinel.
+                        return self.async_update_reload_and_abort(  # pyright:ignore[reportUnknownMemberType]
                             entry,
                             data_updates=user_input,
                             unique_id=remote_id,
